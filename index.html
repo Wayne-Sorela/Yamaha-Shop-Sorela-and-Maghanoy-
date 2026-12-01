@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yamaha Motorcycle Shop</title>
+  <script>
+    // Apply saved (or system) theme immediately to avoid a flash of the wrong colors
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("motohub_theme"); } catch (e) {}
+      if (!theme) {
+        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Animated light-streak background (fixed, behind everything) -->
+  <div class="bg-lines" aria-hidden="true">
+    <span class="bg-lines-a"></span>
+    <span class="bg-lines-b"></span>
+  </div>
+
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <button id="theme-toggle" class="theme-btn" aria-label="Switch to dark mode" title="Toggle light/dark mode">🌙</button>
+    <h1 class="logo">🏍️ Yamaha Moto Shop</h1>
+    <div class="header-right">
+      <div class="account-wrap">
+        <button id="account-btn" class="account-btn" aria-haspopup="true" aria-expanded="false" aria-label="Account">
+          <span id="account-icon" class="account-icon">👤</span>
+          <span id="account-label" class="account-label">Log in</span>
+        </button>
+        <div id="account-menu" class="account-menu hidden" role="menu">
+          <div class="account-info">
+            <strong id="menu-name"></strong>
+            <span id="menu-email"></span>
+          </div>
+          <button id="menu-orders" class="menu-item" role="menuitem" type="button">🧾 Order History</button>
+          <button id="menu-logout" class="menu-item" role="menuitem" type="button">↩ Log out</button>
+        </div>
+      </div>
+      <button id="cart-toggle" class="cart-btn" aria-label="Open shopping cart">
+        🛒 <span class="cart-label">Cart</span> <span id="cart-count" class="badge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <span class="hero-badge">✦ Official Yamaha Lineup</span>
+      <h2>Find Your <span class="grad">Next Yamaha</span></h2>
+      <p>Browse Yamaha scooters, underbones, sportbikes and adventure bikes, then add your favorites to the cart.</p>
+      <div class="hero-cta">
+        <a href="#shop" class="btn btn-primary btn-lg">Shop Now</a>
+        <button id="hero-cart" class="btn btn-ghost btn-lg" type="button">🛒 View Cart</button>
+      </div>
+      <div class="hero-stats">
+        <div><strong id="stat-models">12</strong><span>Models</span></div>
+        <div><strong id="stat-cats">6</strong><span>Categories</span></div>
+        <div><strong id="stat-from">₱0</strong><span>Starting at</span></div>
+      </div>
+    </div>
+    <div class="hero-stage">
+      <img id="hero-bike" alt="Featured Yamaha motorcycle">
+    </div>
+  </section>
+
+  <!-- PRODUCT GRID (rendered by script.js) -->
+  <main id="shop">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Yamaha Motorcycles</h2>
+        <p class="section-sub">Pick a category or browse the full lineup.</p>
+      </div>
+      <div id="filters" class="filters" role="group" aria-label="Filter by category"></div>
+    </div>
+    <div id="product-grid" class="product-grid"></div>
+  </main>
+
+  <!-- CART SIDEBAR -->
+  <div id="overlay" class="overlay hidden"></div>
+  <aside id="cart-sidebar" class="cart-sidebar" aria-label="Shopping cart">
+    <div class="cart-header">
+      <h2>Your Cart</h2>
+      <button id="cart-close" class="icon-btn" aria-label="Close cart">✕</button>
+    </div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span>Total:</span>
+        <strong id="cart-total">₱0.00</strong>
+      </div>
+      <button id="checkout-btn" class="btn btn-primary btn-block" disabled>Proceed to Checkout</button>
+      <button id="clear-btn" class="btn btn-link">Clear cart</button>
+    </div>
+  </aside>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="checkout-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <div class="modal-content">
+      <button id="checkout-close" class="icon-btn modal-close" aria-label="Close checkout">✕</button>
+      <h2 id="checkout-title">Checkout</h2>
+
+      <form id="checkout-form" novalidate>
+        <div class="form-group">
+          <label for="fullname">Full Name</label>
+          <input type="text" id="fullname" name="fullname" placeholder="Juan Dela Cruz">
+          <small class="error" id="err-fullname"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="juan@example.com">
+          <small class="error" id="err-email"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Shipping Address</label>
+          <textarea id="address" name="address" rows="3" placeholder="House No., Street, City, Province"></textarea>
+          <small class="error" id="err-address"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="payment">Payment Method</label>
+          <select id="payment" name="payment">
+            <option value="">-- Select payment method --</option>
+            <option value="Cash on Delivery">Cash on Delivery</option>
+            <option value="Credit/Debit Card">Credit/Debit Card</option>
+            <option value="GCash">GCash</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+          <small class="error" id="err-payment"></small>
+        </div>
+
+        <div class="order-mini">
+          <span>Order total:</span> <strong id="checkout-total">₱0.00</strong>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Place Order</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ORDER CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-content">
+      <div class="success-icon">✔</div>
+      <h2 id="confirm-title">Order Confirmed!</h2>
+      <p id="confirm-message"></p>
+      <div id="confirm-summary" class="confirm-summary"></div>
+      <button id="receipt-btn" class="btn btn-outline btn-block">🧾 View Receipt</button>
+      <button id="history-btn" class="btn btn-outline btn-block">📦 Order History</button>
+      <button id="confirm-close" class="btn btn-primary btn-block">Continue Shopping</button>
+    </div>
+  </div>
+
+  <!-- ORDER RECEIPT MODAL -->
+  <div id="receipt-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+    <div class="modal-content receipt-content">
+      <div id="receipt" class="receipt"></div>
+      <div class="receipt-actions">
+        <button id="receipt-print" class="btn btn-primary">🖨 Print / Save as PDF</button>
+        <button id="receipt-close" class="btn btn-outline">Close</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- MY ORDERS MODAL -->
+  <div id="orders-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="orders-title">
+    <div class="modal-content orders-content">
+      <button id="orders-close" class="icon-btn modal-close" aria-label="Close orders">✕</button>
+      <h2 id="orders-title">Order History</h2>
+      <div id="orders-list" class="orders-list"></div>
+    </div>
+  </div>
+
+  <!-- LOGIN / SIGN UP MODAL -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-content auth-content">
+      <button id="auth-close" class="icon-btn modal-close" aria-label="Close">✕</button>
+      <div class="auth-brand">🏍️ Yamaha Moto Shop</div>
+      <h2 id="auth-title">Welcome back</h2>
+      <p id="auth-sub" class="auth-sub"></p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tab-login" class="auth-tab active" data-mode="login" role="tab">Log in</button>
+        <button type="button" id="tab-signup" class="auth-tab" data-mode="signup" role="tab">Sign up</button>
+      </div>
+
+      <p id="auth-notice" class="auth-notice hidden"></p>
+
+      <form id="auth-form" novalidate>
+        <div class="form-group signup-only hidden">
+          <label for="auth-name">Full Name</label>
+          <input type="text" id="auth-name" autocomplete="name" placeholder="Juan Dela Cruz">
+          <small class="error" id="err-auth-name"></small>
+        </div>
+        <div class="form-group">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" autocomplete="email" placeholder="juan@example.com">
+          <small class="error" id="err-auth-email"></small>
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <div class="pw-wrap"><input type="password" id="auth-password" autocomplete="current-password" placeholder="Your password"><button type="button" class="pw-toggle" data-toggle-pw="auth-password" aria-label="Show password">Show</button></div>
+          <small class="error" id="err-auth-password"></small>
+        </div>
+        <div class="form-group signup-only hidden">
+          <label for="auth-confirm">Confirm Password</label>
+          <div class="pw-wrap"><input type="password" id="auth-confirm" autocomplete="new-password" placeholder="Re-enter your password"><button type="button" class="pw-toggle" data-toggle-pw="auth-confirm" aria-label="Show password">Show</button></div>
+          <small class="error" id="err-auth-confirm"></small>
+        </div>
+        <label class="remember login-only">
+          <input type="checkbox" id="auth-remember" checked> Keep me logged in
+        </label>
+        <small class="error form-error" id="err-auth-form"></small>
+        <button type="submit" id="auth-submit" class="btn btn-primary btn-block">Log in</button>
+      </form>
+
+      <p id="auth-switch" class="auth-switch"></p>
+      <p class="auth-demo-note">Demo accounts are saved in this browser only.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <p>© 2026 Yamaha Moto Shop — Web Development Hands-On Activity</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
